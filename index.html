@@ -10,6 +10,75 @@
   <link rel="icon" type="image/jpeg" href="missile.jpeg">
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
+        #btn-help {
+      position: fixed;
+      top: 15px;
+      right: 15px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(0, 20, 40, 0.85);
+      color: #00ffcc;
+      border: 2px solid #00ffcc;
+      font-size: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      z-index: 9999;
+      box-shadow: 0 0 12px rgba(0, 255, 204, 0.4);
+    }
+    #btn-help:hover {
+      background: #00ffcc;
+      color: #000;
+    }
+    #help-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      z-index: 10000;
+      align-items: center;
+      justify-content: center;
+    }
+    #help-box {
+      background: #0b132b;
+      border: 2px solid #00ffcc;
+      border-radius: 10px;
+      padding: 22px 26px;
+      max-width: 560px;
+      width: 92%;
+      max-height: 85vh;
+      overflow-y: auto;
+      color: #fff;
+      box-shadow: 0 0 25px rgba(0, 255, 204, 0.35);
+      position: relative;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    #close-help {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      background: none;
+      border: none;
+      color: #ff4d6d;
+      font-size: 22px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #lang-toggle {
+      position: absolute;
+      top: 12px;
+      right: 52px;
+      background: #00ffcc;
+      color: #000;
+      border: none;
+      border-radius: 5px;
+      padding: 4px 10px;
+      font-weight: bold;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
     * { box-sizing: border-box; user-select: none; }
     body { margin: 0; overflow: hidden; background: #02040a; font-family: 'tourney', Tahoma, sans-serif; cursor: crosshair; }
     canvas { display: block; width: 100vw; height: 100vh; }
@@ -53,6 +122,68 @@
       <div id="hp-bar"><div id="hp-fill"></div><div id="hp-label">HP : 100 / 100</div></div>
     </div>
   </div>
+    <button id="btn-help" title="Aide / Help">?</button>
+
+  <button id="btn-help" title="Aide / Help">?</button>
+
+  <div id="help-modal">
+    <div id="help-box">
+      <button id="lang-toggle">🇬🇧 ENGLISH</button>
+      <button id="close-help">✖</button>
+
+      <!-- VERSION FRANÇAISE -->
+      <div id="help-fr">
+        <h2 style="color:#00ffcc; margin-top:0;">🚀 ALIEN DESTROYER — VERSION DELTA</h2>
+        <p><em>Créé par <strong>l'allay</strong></em></p>
+
+
+        <p><strong>🎁 Objets & Probabilités (6 % de drop sur les OVNI et créatures marines) :</strong><br>
+        • ❤️ <strong>Soin +50 PV :</strong> 32 % <em>(1,92 % par ennemi)</em><br>
+        • ⚡ <strong>Exter-Laser</strong> <em>(extermine tout le biome)</em> : 22 % <em>(1,32 %)</em><br>
+        • 💖 <strong>Soin Complet :</strong> 16 % <em>(0,96 %)</em><br>
+        • ⏩ <strong>Loop-Trash</strong> <em>(passe 1 loop — hors boss)</em> : 10 % <em>(0,60 %)</em><br>
+        • ⏩⏩ <strong>Loop-Trash Double</strong> <em>(passe 2 loops — hors boss)</em> : 7 % <em>(0,42 %)</em><br>
+        • 🪙 <strong>Bonus +5 000 pts :</strong> 6 % <em>(0,36 %)</em><br>
+        • ⏩⏩⏩ <strong>Loop-Trash Triple</strong> <em>(passe 3 loops — hors boss)</em> : 3,5 % <em>(0,21 %)</em><br>
+        • 💰 <strong>Bonus +10 000 pts :</strong> 2,5 % <em>(0,15 %)</em><br>
+        • 👑 <strong>Bonus +50 000 pts :</strong> 1 % <em>(0,06 %)</em></p>
+
+        <p><strong>🗂️ Autres versions du jeu :</strong><br>
+        • Tu joues actuellement à la <strong>Version Delta</strong>.<br>
+        • La <strong>Version Gamma</strong> n'est pas disponible.<br>
+        • Jouer aux anciennes versions directement sur Basthon :<br>
+        👉 <a id="link-alpha-fr" href="#" target="_blank" style="color:#00ffcc;">Lancer la Version Alpha</a><br>
+        👉 <a id="link-beta-fr" href="#" target="_blank" style="color:#00ffcc;">Lancer la Version Beta</a></p>
+      </div>
+
+      <!-- VERSION ANGLAISE -->
+      <div id="help-en" style="display:none;">
+        <h2 style="color:#00ffcc; margin-top:0;">🚀 ALIEN DESTROYER — DELTA VERSION</h2>
+        <p><em>Created by <strong>l'allay</strong></em></p>
+
+
+        <p><strong>🎁 Items & Drop Rates (6% chance on UFOs and sea creatures):</strong><br>
+        • ❤️ <strong>Heal +50 HP:</strong> 32% <em>(1.92% per enemy)</em><br>
+        • ⚡ <strong>Exter-Laser</strong> <em>(wipes out the entire biome)</em>: 22% <em>(1.32%)</em><br>
+        • 💖 <strong>Full Heal:</strong> 16% <em>(0.96%)</em><br>
+        • ⏩ <strong>Loop-Trash</strong> <em>(skips 1 loop — disabled on bosses)</em>: 10% <em>(0.60%)</em><br>
+        • ⏩⏩ <strong>Double Loop-Trash</strong> <em>(skips 2 loops — disabled on bosses)</em>: 7% <em>(0.42%)</em><br>
+        • 🪙 <strong>Score Bonus +5,000 pts:</strong> 6% <em>(0.36%)</em><br>
+        • ⏩⏩⏩ <strong>Triple Loop-Trash</strong> <em>(skips 3 loops — disabled on bosses)</em>: 3.5% <em>(0.21%)</em><br>
+        • 💰 <strong>Score Bonus +10,000 pts:</strong> 2.5% <em>(0.15%)</em><br>
+        • 👑 <strong>Score Bonus +50,000 pts:</strong> 1% <em>(0.06%)</em></p>
+
+        <p><strong>🗂️ Other Game Versions:</strong><br>
+        • You are currently playing the <strong>Delta Version</strong>.<br>
+        • The <strong>Gamma Version</strong> is unavailable.<br>
+        • Play the earlier versions directly on Basthon:<br>
+        👉 <a id="link-alpha-en" href="#" target="_blank" style="color:#00ffcc;">Launch Alpha Version</a><br>
+        👉 <a id="link-beta-en" href="#" target="_blank" style="color:#00ffcc;">Launch Beta Version</a></p>
+      </div>
+    </div>
+  </div>
+
+
   <div id="boss-hud">
     <div id="boss-name">BOSS</div>
     <div id="boss-bar"><div id="boss-fill"></div></div>
@@ -1494,6 +1625,19 @@
       ctx.restore();
     }
     loop();
+
+    // Récupère automatiquement l'adresse de ton repository GitHub Pages
+    const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+    
+    const alphaUrl = 'https://basthon.fr' + encodeURIComponent(baseUrl + 'alien_destroy_version_aplha_2.0py_vqfILM.py');
+    const betaUrl  = 'https://basthon.fr' + encodeURIComponent(baseUrl + 'alien_destroy_beta_2m-rMa.py');
+
+    document.getElementById('link-alpha-fr').href = alphaUrl;
+    document.getElementById('link-alpha-en').href = alphaUrl;
+    document.getElementById('link-beta-fr').href  = betaUrl;
+    document.getElementById('link-beta-en').href  = betaUrl;
+
+
 
   </script>
 </body>
