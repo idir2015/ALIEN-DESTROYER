@@ -1640,5 +1640,66 @@
 
 
   </script>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const btnHelp = document.getElementById('btn-help');
+    const helpModal = document.getElementById('help-modal');
+    const closeHelp = document.getElementById('close-help');
+    const langToggle = document.getElementById('lang-toggle');
+    const helpFr = document.getElementById('help-fr');
+    const helpEn = document.getElementById('help-en');
+    let isEnglish = false;
+
+    if (btnHelp && helpModal) {
+      btnHelp.onclick = (e) => {
+        e.stopPropagation();
+        helpModal.style.display = 'flex';
+      };
+    }
+
+    if (closeHelp && helpModal) {
+      closeHelp.onclick = (e) => {
+        e.stopPropagation();
+        helpModal.style.display = 'none';
+      };
+    }
+
+    if (helpModal) {
+      helpModal.onclick = (e) => {
+        if (e.target === helpModal) helpModal.style.display = 'none';
+      };
+    }
+
+    if (langToggle && helpFr && helpEn) {
+      langToggle.onclick = (e) => {
+        e.stopPropagation();
+        isEnglish = !isEnglish;
+        helpFr.style.display = isEnglish ? 'none' : 'block';
+        helpEn.style.display = isEnglish ? 'block' : 'none';
+        langToggle.innerText = isEnglish ? '🇫🇷 FRANÇAIS' : '🇬🇧 ENGLISH';
+      };
+    }
+
+    // Génération des liens Basthon pour GitHub Pages
+    try {
+      const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+      const alphaUrl = 'https://basthon.fr' + encodeURIComponent(baseUrl + 'alien_destroy_version_aplha_2.0py_vqfILM.py');
+      const betaUrl  = 'https://basthon.fr' + encodeURIComponent(baseUrl + 'alien_destroy_beta_2m-rMa.py');
+
+      ['link-alpha-fr', 'link-alpha-en'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.href = alphaUrl;
+      });
+      ['link-beta-fr', 'link-beta-en'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.href = betaUrl;
+      });
+    } catch (err) {
+      console.error('Erreur liens Basthon :', err);
+    }
+  });
+</script>
+
 </body>
 </html>
