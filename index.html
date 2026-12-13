@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tourney:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <title>ALIEN DESTROYER 3D</title>
+  <link rel="icon" type="image/jpeg" href="missile.jpeg">
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body { margin: 0; overflow: hidden; background: #02040a; font-family: 'tourney', Tahoma, sans-serif; cursor: crosshair; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #hud { position: fixed; top: 0; left: 0; width: 100%; padding: 14px 22px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; }
+    .hud-box { background: rgba(8, 16, 30, 0.82); border: 1px solid rgba(0, 255, 200, 0.45); padding: 8px 16px; border-radius: 6px; color: #fff; box-shadow: 0 0 15px rgba(0, 255, 200, 0.15); }
+    #score-text { color: #ffd700; font-weight: bold; font-size: 18px; text-shadow: 0 0 8px rgba(255, 215, 0, 0.5); }
+    #world-text { color: #00ffcc; font-weight: bold; font-size: 16px; text-align: center; text-shadow: 0 0 8px rgba(0, 255, 204, 0.5); }
+    #progress-bar { width: 180px; height: 6px; background: #1a2a3a; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+    #progress-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #00ffcc, #00aaff); }
+    #hp-bar { width: 180px; height: 16px; background: #3a0808; border-radius: 4px; overflow: hidden; border: 1px solid #ff4444; position: relative; }
+    #hp-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #00ff88, #00cc66); }
+    #hp-label { position: absolute; top: 0; left: 0; width: 100%; text-align: center; font-size: 11px; font-weight: bold; line-height: 16px; color: #fff; text-shadow: 1px 1px 2px #000; }
+    #boss-hud { position: fixed; top: 75px; left: 50%; transform: translateX(-50%); display: none; text-align: center; pointer-events: none; z-index: 10; }
+    #boss-name { color: #ff5588; font-weight: bold; font-size: 16px; text-shadow: 0 0 12px #ff0055; margin-bottom: 4px; }
+    #boss-bar { width: 320px; height: 14px; background: #2a0510; border: 1px solid #ff3377; border-radius: 4px; overflow: hidden; box-shadow: 0 0 15px rgba(255, 51, 119, 0.4); }
+    #boss-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ff2266, #ff8844); }
+    #menu { position: fixed; inset: 0; background: radial-gradient(circle at center, rgba(10, 22, 45, 0.88), rgba(2, 4, 10, 0.97)); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 50; color: #fff; cursor: default; }
+    h1 { font-size: 48px; margin: 0 0 10px; color: #00ffcc; text-shadow: 0 0 25px rgba(0, 255, 204, 0.75); letter-spacing: 3px; }
+    .subtitle { color: #9ab; margin-bottom: 20px; font-size: 14px; letter-spacing: 1px; }
+    .btn-row { display: flex; gap: 14px; margin-bottom: 26px; flex-wrap: wrap; justify-content: center; }
+    button { background: rgba(15, 32, 60, 0.95); border: 2px solid #00ffcc; color: #fff; padding: 12px 20px; font-family: 'tourney', monospace; font-size: 17px; line-height: 1.4; border-radius: 6px; cursor: pointer; transition: 0.15s; }
+    button:hover { background: #00ffcc; color: #05101a; transform: scale(1.05); box-shadow: 0 0 20px rgba(0, 255, 204, 0.7); }
+    .boss-btn { border-color: #ff4488; background: rgba(48, 10, 30, 0.95); }
+    .boss-btn:hover { background: #ff4488; color: #fff; box-shadow: 0 0 20px rgba(255, 68, 136, 0.7); }
+    #damage-flash { position: fixed; inset: 0; background: rgba(255, 0, 30, 0.45); opacity: 0; pointer-events: none; z-index: 15; transition: opacity 0.1s; }
+    #admin-btn { position: fixed; bottom: 14px; right: 14px; background: rgba(15, 32, 60, 0.75); border: 1px solid rgb(255, 0, 0); color: #ff0000; font-size: 16px; padding: 8px 12px; border-radius: 6px; cursor: pointer; z-index: 60; }
+    #admin-panel { position: fixed; bottom: 1rem; right: 0.5rem; background: rgba(8, 16, 30, 0.95); border: 2px solid #ff0000; padding: 14px; border-radius: 8px; display: none; flex-direction: column; gap: 8px; z-index: 60; box-shadow: 0 0 20px rgba(11, 1, 128, 0.3); }
+    #admin-panel button { font-size: 12px; padding: 8px 12px; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="damage-flash"></div>
+  <div id="hud">
+    <div class="hud-box"><div id="score-text">SCORE : 0</div></div>
+    <div class="hud-box"><div id="best-text">MEILLEUR : 0</div>
+      <div id="world-text">DEEP SPACE | LOOP 1</div>
+      <div id="progress-bar"><div id="progress-fill"></div></div>
+    </div>
+    <div class="hud-box">
+      <div id="hp-bar"><div id="hp-fill"></div><div id="hp-label">HP : 100 / 100</div></div>
+    </div>
+  </div>
+  <div id="boss-hud">
+    <div id="boss-name">BOSS</div>
+    <div id="boss-bar"><div id="boss-fill"></div></div>
+  </div>
+  <div id="menu">
+    <h1 id="menu-title">ALIEN DESTROYER</h1>
+    <div class="subtitle" id="menu-sub">SELECT SPEED TO LAUNCH CAMPAIGN</div>
+    <div class="btn-row">
+      <button id="btn-slow">SLOW</button>
+      <button id="btn-norm">NORMAL</button>
+      <button id="btn-fast">FAST</button>
+    </div>
+  </div> <!-- FIN DU MENU ICI -->
+
+  <!-- LE BOUTON ADMIN DOIT ÊTRE EN DEHORS DU MENU -->
+  <button id="admin-btn" title="Admin">🔒</button>
+  <div id="admin-panel">
+    <div style="color:#00ffcc; font-weight:bold; font-size:12px; text-align:center;">ADMIN PANEL</div>
+    <button id="adm-skip">SKIP STAGE / KILL BOSS</button>
+    <button id="adm-heal">HEAL 100 HP</button>
+    <button id="btn-b1">Giant Mushroom</button>
+    <button id="btn-b2">Mothership</button>
+    <button id="btn-b3">Omega Octopus</button>
+    <div id="admin-powerups" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;"></div>
+    <button id="adm-close" style="border-color:#ff4488;">FERMER</button>
+  </div>
+
+  <script>
+    const dirtImg = new Image();
+    dirtImg.src = 'dirt.png'; // Vérifie que dirt.png est bien à côté de index.html
+    let dirtPattern = null;
+
+    dirtImg.onload = () => {
+      dirtPattern = ctx.createPattern(dirtImg, 'repeat');
+    };
+
+
+    // 1. Définition des fonctions
+  function ButtonBoss1() {
+    startBossDirect("MUSHROOM", 4, false); // Retire les guillemets si MUSHROOM est une variable
+  }
+
+  function ButtonBoss2() {
+    startBossDirect("MOTHERSHIP", 8, false);
+  }
+
+  function ButtonBoss3() {
+    startBossDirect("OCTOPUS", 12, false);
+  }
+
+  // 2. Liaison avec les boutons HTML (via leur ID)
+  const btnB1 = document.getElementById("btn-b1");
+  const btnB2 = document.getElementById("btn-b2");
+  const btnB3 = document.getElementById("btn-b3");
+
+  if (btnB1) btnB1.addEventListener("click", ButtonBoss1);
+  if (btnB2) btnB2.addEventListener("click", ButtonBoss2);
+  if (btnB3) btnB3.addEventListener("click", ButtonBoss3);
+
+
+    // --- GESTIONNAIRE DE MUSIQUE ---
+  const bgMusic = new Audio('musiquedefond.mp3');
+  bgMusic.loop = true;
+  bgMusic.volume = 0.65; // Volume à 65 %
+
+  const bossMusics = {
+    MUSHROOM: new Audio('fightfong.mp3'),
+    MOTHERSHIP: new Audio('fightmom.mp3'),
+    OCTOPUS: new Audio('fightoctopus.mp3')
+  };
+
+  // Configure chaque musique de boss en boucle et à volume max (100 %)
+  Object.values(bossMusics).forEach(audio => {
+    audio.loop = true;
+    audio.volume = 1.0;
+  });
+
+  let currentBossAudio = null;
+
+  function playBgMusic() {
+    stopBossMusic();
+    bgMusic.play().catch(() => {}); // Lance la musique de fond à 65 %
+  }
+
+  function playBossMusic(bossType) {
+    bgMusic.pause(); // Met en pause la musique de fond
+    stopBossMusic();
+    currentBossAudio = bossMusics[bossType];
+    if (currentBossAudio) {
+      currentBossAudio.currentTime = 0; // Repart du début
+      currentBossAudio.play().catch(() => {});
+    }
+  }
+
+  function stopBossMusic() {
+    if (currentBossAudio) {
+      currentBossAudio.pause();
+      currentBossAudio.currentTime = 0; // Remet la musique de boss à zéro
+      currentBossAudio = null;
+    }
+  }
+
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize); resize();
+
+    const IMAGE_CANDIDATES = {
+      spaceBg: ['plandecran.jpg', 'plandecran.png'],
+      planet: ['planete.png'],
+      alienShip: ['pngtree-alien-space-craft-png-image_14597932.png'],
+      fungusBg: ['fonddecranfongus.jpg'],
+      champi1: ['champi1.png', 'champi1.jpg'],
+      champi2: ['champi2.png', 'champi2.jpg'],
+      champi3: ['champi3.png', 'champi3.jpg'],
+      bossMushroom: ['fong.webp', 'fong.png'],
+      sunBg: ['solero.jpeg', 'solero.jpg'],
+      bossMothership: ['vaisseaumere.png', 'vaisseaumere.jpeg'],
+      seaBg: ['fondmarin.jpg'],
+      fish: ['poi.webp', 'poi.png'],
+      bossOctopus: ['poulp.webp', 'poulp.png'],
+      missileInvader: ['missile.png', 'missile.jpeg'],
+      missileSpore: ['bouledemonstrechampi.png', 'bouledemonstrechampi.jpg'],
+      missileOctopus: ['bouledepieuvre.webp', 'bouledepieuvre.jpg']
+    };
+
+    const sprites = {};
+    for (const [key, list] of Object.entries(IMAGE_CANDIDATES)) {
+      let idx = 0;
+      function tryLoad() {
+        if (idx >= list.length) return;
+        const img = new Image();
+        img.onload = () => { sprites[key] = img; };
+        img.onerror = () => { idx++; tryLoad(); };
+        img.src = list[idx];
+      }
+      tryLoad();
+    }
+    let audioCtx = null;
+    function playSound(type) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        if (type === 'laser') {
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(920, now); osc.frequency.exponentialRampToValueAtTime(120, now + 0.14);
+          gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now); osc.stop(now + 0.14);
+        } else if (type === 'explosion') {
+          osc.type = 'square'; osc.frequency.setValueAtTime(140, now); osc.frequency.exponentialRampToValueAtTime(25, now + 0.35);
+          gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now); osc.stop(now + 0.35);
+        } else if (type === 'damage') {
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(110, now); osc.frequency.linearRampToValueAtTime(40, now + 0.3);
+          gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now); osc.stop(now + 0.3);
+        }
+      } catch (e) {}
+    }
+
+    let state = 'TITLE', speedMult = 1.0, worldIdx = 0, loopCount = 1, stageKills = 0, score = 0, hp = 100;
+    let bestScore = Number(localStorage.getItem('bestScore')) || 0;
+    function getStageGoal() {
+      return worldIdx === 1 ? 20 : 7;
+    }
+    const WORLDS = ['DEEP SPACE', 'FUNGAL PLANET', 'SOLAR SKIM', 'STRANGE SEA'];
+    let shipX = 0, shipY = 0, shipRoll = 0, cannonRecoil = 0;
+    let mouseX = canvas.width / 2, mouseY = canvas.height / 2;
+    let camSpin = 0, camShake = 0, groundZ = 0;
+    let diveTimer = 0, nextWorldIdx = 0, defeatedBosses = {}; // <-- À AJOUTER ICI
+
+
+    let stars = Array.from({ length: 140 }, () => ({
+      x: (Math.random() - 0.5) * 420, y: (Math.random() - 0.5) * 300, z: 15 + Math.random() * 140
+    }));
+    let aliens = [], mushrooms = [], hazards = [], lasers = [], explosions = [], boss = null;
+
+    function project(x, y, z) {
+      if (z < 10) z = 10;
+      const focal = 330;
+      const s = focal / z;
+      return {
+        sx: canvas.width / 2 + (x - shipX) * s,
+        sy: canvas.height * 0.48 + (y - shipY) * s,
+        s: s
+      };
+    }
+
+    function screenToSpace(sx, sy, z) {
+      const s = 330 / z;
+      return {
+        x: shipX + (sx - canvas.width / 2) / s,
+        y: shipY + (sy - canvas.height * 0.48) / s
+      };
+    }
+    function drawEnvironment(spd) {
+      groundZ = (groundZ + 1.8 * spd) % 20;
+      const w = canvas.width, h = canvas.height;
+      if (worldIdx === 0) {
+        if (sprites.spaceBg) {
+          ctx.drawImage(sprites.spaceBg, -40 - shipX * 0.3, -30 - shipY * 0.3, w + 80, h + 60);
+        } else {
+          const bg = ctx.createLinearGradient(0, 0, 0, h);
+          bg.addColorStop(0, '#02040d'); bg.addColorStop(1, '#081026');
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+        }
+
+        const px = w * 0.76 - shipX * 0.6, py = h * 0.24 - shipY * 0.6;
+        if (sprites.planet) {
+          ctx.drawImage(sprites.planet, px - 130, py - 130, 260, 260);
+        } else {
+          const pGrad = ctx.createRadialGradient(px - 35, py - 35, 10, px, py, 110);
+          pGrad.addColorStop(0, '#66aaff'); pGrad.addColorStop(0.55, '#224488'); pGrad.addColorStop(1, '#081228');
+          ctx.fillStyle = pGrad; ctx.beginPath(); ctx.arc(px, py, 110, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (worldIdx === 1) {
+        if (sprites.fungusBg) {
+          ctx.drawImage(sprites.fungusBg, -40 - shipX * 0.4, -30 - shipY * 0.4, w + 80, h + 60);
+          ctx.fillStyle = 'rgba(13, 3, 26, 0.3)'; ctx.fillRect(0, 0, w, h);
+        } else {
+          const sky = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+          sky.addColorStop(0, '#0d031a'); sky.addColorStop(1, '#2a0b4a');
+          ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+        }
+      for (let z = 140; z > 10; z -= 20) {
+      const z1 = Math.max(10, z - groundZ), z2 = z1 + 20;
+      const lum = Math.max(0.22, 1 - z1 / 150);
+      const p1 = project(-2500, 65, z1), p2 = project(2500, 65, z1);
+      const p3 = project(2500, 65, z2), p4 = project(-2500, 65, z2);
+
+      ctx.beginPath();
+      ctx.moveTo(p1.sx, p1.sy);
+      ctx.lineTo(p2.sx, p2.sy);
+      ctx.lineTo(p3.sx, p3.sy);
+      ctx.lineTo(p4.sx, p4.sy);
+      ctx.closePath();
+
+      // 1. Applique la texture dirt.png (ou le marron par défaut le temps qu'elle charge)
+        if (dirtPattern) {
+          ctx.save();
+          // Calcule le défilement vertical en fonction de groundZ (boucle de 0 à 20)
+          const scrollY = (groundZ % 20) * 2; // Augmente ou baisse '15' pour ajuster la vitesse visuelle de la texture
+          ctx.translate(0, scrollY);
+
+          ctx.fillStyle = dirtPattern;
+          ctx.fill();
+          ctx.restore();
+
+    // Ajoute l'ombre de profondeur par-dessus pour garder l'effet 3D au loin
+          ctx.fillStyle = `rgba(0, 0, 0, ${1 - lum})`;
+          ctx.fill();
+        } else {
+          ctx.fillStyle = `rgba(${Math.floor(82 * lum)}, ${Math.floor(48 * lum)}, ${Math.floor(24 * lum)}, 0.92)`;
+          ctx.fill();
+        }
+
+      } // 👈 AJOUTE CETTE ACCOLADE ICI (ligne 307) pour fermer la boucle 'for'
+
+      } else if (worldIdx === 2) {
+
+        if (sprites.sunBg) {
+          ctx.drawImage(sprites.sunBg, -40 - shipX * 0.4, -30 - shipY * 0.4, w + 80, h + 60);
+        } else {
+          const sBg = ctx.createLinearGradient(0, 0, 0, h);
+          sBg.addColorStop(0, '#1f0400'); sBg.addColorStop(1, '#cc3300');
+          ctx.fillStyle = sBg; ctx.fillRect(0, 0, w, h);
+        }
+      } else if (worldIdx === 3) {
+        if (sprites.seaBg) {
+          ctx.drawImage(sprites.seaBg, -40 - shipX * 0.4, -30 - shipY * 0.4, w + 80, h + 60);
+        } else {
+          const sea = ctx.createLinearGradient(0, 0, 0, h);
+          sea.addColorStop(0, '#04384d'); sea.addColorStop(1, '#010c14');
+          ctx.fillStyle = sea; ctx.fillRect(0, 0, w, h);
+        }
+
+            } else if (worldIdx === 3) {
+        if (sprites.seaBg) {
+          ctx.drawImage(sprites.seaBg, -40 - shipX * 0.4, -30 - shipY * 0.4, w + 80, h + 60);
+        } else {
+          const sea = ctx.createLinearGradient(0, 0, 0, h);
+          sea.addColorStop(0, '#04384d'); sea.addColorStop(1, '#010c14');
+          ctx.fillStyle = sea; ctx.fillRect(0, 0, w, h);
+        }
+
+        // Méduses réalistes du décor (arrière-plan)
+        bgJellyfish.forEach(jf => {
+          jf.phase += 0.055 * spd;
+          // Propulsion vers le haut à chaque contraction de l'ombrelle
+          jf.y -= (0.12 + Math.max(0, Math.sin(jf.phase)) * 0.35) * spd;
+          jf.z -= 0.25 * spd;
+          if (jf.y < -140 || jf.z < 22) {
+            jf.x = (Math.random() - 0.5) * 460;
+            jf.y = 135;
+            jf.z = 90 + Math.random() * 55;
+          }
+          drawRealisticJellyfish(jf.x, jf.y, jf.z, jf.phase, jf.scale, false);
+        });
+      }
+
+      }
+      
+    
+
+    function drawMushroomColumn(m) {
+      const pBot = project(m.x, 65, m.z);
+      const pTop = project(m.x, 65 - m.h, m.z);
+
+      // Ombre et butte de terre marron foncé autour du pied enterré
+      ctx.fillStyle = 'rgba(24, 10, 3, 0.85)';
+      ctx.beginPath();
+      ctx.ellipse(pBot.sx, pBot.sy, 24 * pBot.s, 7 * pBot.s, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Racines rampantes enfoncées dans le sol
+      ctx.strokeStyle = '#3b1e0d';
+      ctx.lineWidth = Math.max(1.5, 2.5 * pBot.s);
+      ctx.beginPath();
+      ctx.moveTo(pBot.sx - 6 * pBot.s, pBot.sy);
+      ctx.quadraticCurveTo(pBot.sx - 16 * pBot.s, pBot.sy + 2 * pBot.s, pBot.sx - 22 * pBot.s, pBot.sy + 6 * pBot.s);
+      ctx.moveTo(pBot.sx + 6 * pBot.s, pBot.sy);
+      ctx.quadraticCurveTo(pBot.sx + 16 * pBot.s, pBot.sy + 2 * pBot.s, pBot.sx + 22 * pBot.s, pBot.sy + 6 * pBot.s);
+      ctx.stroke();
+
+      // Dessin du champignon en masquant le 1/7 inférieur (ancré dans le sol)
+      const sprite = sprites[m.spriteKey];
+      if (sprite) {
+        const visibleRatio = 6 / 7; // Cache exactement 1/7 du bas
+        const srcH = sprite.height * visibleRatio;
+        const hPx = Math.max(5, pBot.sy - pTop.sy);
+        const wPx = hPx * (sprite.width / srcH);
+        
+        ctx.drawImage(
+          sprite,
+          0, 0, sprite.width, srcH, // On ne prend que les 6/7 supérieurs de l'image
+          pBot.sx - wPx / 2, pTop.sy, wPx, hPx // On colle le bas pile sur la ligne du sol (pBot.sy)
+        );
+        return;
+      }
+
+      ctx.fillStyle = '#cc2288';
+      ctx.fillRect(pBot.sx - 10 * pBot.s, pTop.sy, 20 * pBot.s, pBot.sy - pTop.sy);
+    }
+
+    let bgJellyfish = [];
+    let healJellyfish = null;
+    let healJellySpawnedThisLoop = false;
+
+    function initSeaJellyfish() {
+      bgJellyfish = Array.from({ length: 14 }, () => ({
+        x: (Math.random() - 0.5) * 460,
+        y: (Math.random() - 0.5) * 240,
+        z: 35 + Math.random() * 110,
+        phase: Math.random() * Math.PI * 2,
+        scale: 0.7 + Math.random() * 0.9,
+        hue: Math.random() < 0.5 ? 190 : 285 // Cyan bioluminescent ou violet profond
+      }));
+    }
+    initSeaJellyfish();
+
+    function drawRealisticJellyfish(x, y, z, phase, scale, isHealer = false) {
+      const p = project(x, y, z);
+      const pulse = Math.sin(phase); // Contraction de nage
+      const r = 18 * p.s * scale * (1 + pulse * 0.14);
+      const hBell = r * (0.85 - pulse * 0.18);
+      if (r < 2) return;
+
+      ctx.save();
+      ctx.translate(p.sx, p.sy);
+
+      const mainColor = isHealer ? '80, 255, 170' : '110, 220, 255';
+      const coreColor = isHealer ? '255, 230, 100' : '220, 120, 255';
+
+      // 1. Halo bioluminescent externe
+      ctx.shadowBlur = isHealer ? 24 : 14;
+      ctx.shadowColor = `rgba(${mainColor}, 0.85)`;
+
+      // 2. Tentacules ondulants fins et translucides
+      const tentacleCount = isHealer ? 11 : 8;
+      for (let i = 0; i < tentacleCount; i++) {
+        const offset = ((i / (tentacleCount - 1)) - 0.5) * r * 1.45;
+        const len = r * (2.4 + (i % 3) * 0.65);
+        ctx.strokeStyle = `rgba(${mainColor}, ${isHealer ? 0.65 : 0.38})`;
+        ctx.lineWidth = Math.max(0.8, r * 0.045);
+        ctx.beginPath();
+        ctx.moveTo(offset, hBell * 0.1);
+        for (let seg = 1; seg <= 6; seg++) {
+          const t = seg / 6;
+          const wave = Math.sin(phase * 1.6 - t * 4.5 + i) * r * 0.22 * t;
+          ctx.lineTo(offset + wave, hBell * 0.1 + len * t);
+        }
+        ctx.stroke();
+      }
+
+      // 3. Bras oraux centraux (plus épais et frisés)
+      for (let i = -1; i <= 1; i++) {
+        ctx.strokeStyle = `rgba(${coreColor}, 0.55)`;
+        ctx.lineWidth = Math.max(1.2, r * 0.09);
+        ctx.beginPath();
+        ctx.moveTo(i * r * 0.18, 0);
+        ctx.quadraticCurveTo(
+          i * r * 0.35 + Math.cos(phase) * r * 0.2,
+          r * 0.9,
+          i * r * 0.15 - Math.sin(phase) * r * 0.25,
+          r * 1.8
+        );
+        ctx.stroke();
+      }
+
+      // 4. Ombrelle (cloche gélatineuse translucide)
+      const bellGrad = ctx.createRadialGradient(0, -hBell * 0.35, r * 0.1, 0, -hBell * 0.2, r);
+      bellGrad.addColorStop(0, `rgba(${coreColor}, 0.75)`);
+      bellGrad.addColorStop(0.55, `rgba(${mainColor}, 0.42)`);
+      bellGrad.addColorStop(1, `rgba(${mainColor}, 0.12)`);
+
+      ctx.fillStyle = bellGrad;
+      ctx.beginPath();
+      ctx.moveTo(-r, 0);
+      ctx.bezierCurveTo(-r * 1.05, -hBell * 1.35, r * 1.05, -hBell * 1.35, r, 0);
+      ctx.quadraticCurveTo(0, hBell * 0.22, -r, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Bordure lumineuse de l'ombrelle
+      ctx.strokeStyle = `rgba(${mainColor}, 0.85)`;
+      ctx.lineWidth = Math.max(1, r * 0.06);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    
+
+    function drawAlien(al) {
+      const p = project(al.x, al.y, al.z);
+      const t = 15 * p.s;
+      if (t < 3) return;
+      ctx.save();
+      ctx.translate(p.sx, p.sy);
+
+      if (worldIdx === 3 && sprites.fish) {
+        const w = t * 3.4, h = w * (sprites.fish.height / sprites.fish.width);
+        if (al.vx < 0) ctx.scale(-1, 1);
+        ctx.drawImage(sprites.fish, -w / 2, -h / 2, w, h);
+        ctx.restore();
+        return;
+      }
+
+      if (sprites.alienShip) {
+        const w = t * 4.0, h = w * (sprites.alienShip.height / sprites.alienShip.width);
+        ctx.drawImage(sprites.alienShip, -w / 2, -h / 2, w, h);
+        ctx.restore();
+        return;
+      }
+
+      ctx.fillStyle = '#6c84b0';
+      ctx.beginPath(); ctx.ellipse(0, 0, t * 1.5, t * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawHazard(h) {
+      const p = project(h.x, h.y, h.z);
+      const t = 11 * p.s;
+      if (t < 2) return;
+      ctx.save();
+      ctx.translate(p.sx, p.sy);
+
+      let sprite = null, scale = 2.6;
+      if (h.type === 'INVADER') { sprite = sprites.missileInvader; scale = 2.8; }
+      else if (h.type === 'SPORE') { sprite = sprites.missileSpore; scale = 2.6; }
+      else if (h.type === 'EYE_ORB') { sprite = sprites.missileOctopus; scale = 2.7; }
+
+      if (sprite) {
+        const w = t * scale;
+        const hh = w * (sprite.height / sprite.width);
+        ctx.drawImage(sprite, -w / 2, -hh / 2, w, hh);
+        ctx.restore();
+        return;
+      }
+
+      if (h.type === 'INVADER') {
+        ctx.fillStyle = '#ff2288';
+        ctx.fillRect(-t, -t * 0.7, t * 2, t * 1.4);
+      } else if (h.type === 'SPORE') {
+        ctx.fillStyle = '#8822aa';
+        ctx.beginPath(); ctx.arc(0, 0, t * 1.2, 0, Math.PI * 2); ctx.fill();
+      } else if (h.type === 'EYE_ORB') {
+        ctx.fillStyle = '#44ff44';
+        ctx.beginPath(); ctx.arc(0, 0, t * 1.15, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    function drawBoss() {
+      if (!boss) return;
+      const p = project(boss.x, boss.y, boss.z);
+      const t = 30 * p.s;
+      ctx.save(); ctx.translate(p.sx, p.sy);
+
+      let sprite = null, scaleW = 3.5;
+      if (boss.type === 'MUSHROOM') { sprite = sprites.bossMushroom; scaleW = 3.4; }
+      else if (boss.type === 'MOTHERSHIP') { sprite = sprites.bossMothership; scaleW = 5.2; }
+      else if (boss.type === 'OCTOPUS') { sprite = sprites.bossOctopus; scaleW = 3.6; }
+
+      if (sprite) {
+        const w = t * scaleW;
+        const h = w * (sprite.height / sprite.width);
+        ctx.drawImage(sprite, -w / 2, -h / 2, w, h);
+      } else {
+        ctx.fillStyle = '#ff2266';
+        ctx.beginPath(); ctx.arc(0, 0, t * 1.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    function drawRadar() {
+      const r = 64; // Rayon du radar
+      const cx = 86; // Position X (en bas à gauche)
+      const cy = canvas.height - 86; // Position Y
+
+      ctx.save();
+
+      // Fond du radar
+      ctx.fillStyle = 'rgba(4, 18, 28, 0.82)';
+      ctx.strokeStyle = '#00ffcc';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cercles intérieurs et croix de visée
+      ctx.strokeStyle = 'rgba(0, 255, 204, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.5, 0, Math.PI * 2);
+      ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy);
+      ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r);
+      ctx.stroke();
+
+      // Ligne de balayage rotative
+      const sweep = (performance.now() * 0.003) % (Math.PI * 2);
+      ctx.strokeStyle = 'rgba(0, 255, 204, 0.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(sweep) * r, cy + Math.sin(sweep) * r);
+      ctx.stroke();
+
+      // Fonction interne pour placer un point sur le radar
+      function plotBlip(objX, objZ, color, size) {
+        const dx = (objX - shipX) / 140;
+        const dz = (objZ - 12) / 140;
+        let rx = dx * r;
+        let ry = -dz * r;
+        const dist = Math.hypot(rx, ry);
+        if (dist > r - 5) {
+          rx = (rx / dist) * (r - 5);
+          ry = (ry / dist) * (r - 5);
+        }
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(cx + rx, cy + ry, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 1. Champignons (violet)
+      mushrooms.forEach(m => plotBlip(m.x, m.z, '#dd55ff', 2.5));
+
+      // 2. Vaisseaux aliens (vert fluo)
+      aliens.forEach(al => plotBlip(al.x, al.z, '#00ff88', 3.5));
+
+      // 3. Missiles / projectiles ennemis (rouge)
+      hazards.forEach(h => plotBlip(h.x, h.z, '#ff3355', 2.5));
+
+      // 4. Boss (gros point doré)
+      if (boss) plotBlip(boss.x, boss.z, '#ffd700', 5.5);
+
+      // Triangle central représentant ton vaisseau
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 5);
+      ctx.lineTo(cx - 4, cy + 4);
+      ctx.lineTo(cx + 4, cy + 4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawCockpit() {
+      const w = canvas.width, h = canvas.height;
+      const swayX = -shipRoll * 28;
+      const swayY = Math.sin(performance.now() * 0.004) * 3;
+      const rec = cannonRecoil * 18;
+      cannonRecoil *= 0.82;
+
+      ctx.save();
+      ctx.translate(swayX, swayY);
+      ctx.shadowBlur = 12; ctx.shadowColor = '#00ffff';
+      ctx.strokeStyle = '#6c84a8'; ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(-20, h - 40 + rec); ctx.lineTo(110 - rec, h - 110 + rec);
+      ctx.moveTo(w + 20, h - 40 + rec); ctx.lineTo(w - 110 + rec, h - 110 + rec);
+      ctx.stroke();
+
+      ctx.fillStyle = '#00ffff';
+      ctx.beginPath();
+      ctx.arc(110 - rec, h - 110 + rec, 5, 0, Math.PI * 2);
+      ctx.arc(w - 110 + rec, h - 110 + rec, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(20, 30, 48, 0.85)'; ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(0, 140); ctx.lineTo(130, 0);
+      ctx.moveTo(w, 140); ctx.lineTo(w - 130, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+
+
+
+
+    function spawnExplosion(x, y, z, color, count = 20) {
+      for (let i = 0; i < count; i++) {
+        explosions.push({
+          x: x, y: y, z: z,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: (Math.random() - 0.5) * 2.2,
+          vz: (Math.random() - 0.5) * 2.2,
+          life: 28, color: color
+        });
+      }
+    }
+
+    function startCampaign(spd) {
+      speedMult = spd; score = 0; hp = 100; worldIdx = 0; loopCount = 1; stageKills = 0;
+      defeatedBosses = {};
+      powerups = []
+      shipX = 0; shipY = 0; camSpin = 0;
+      aliens = []; mushrooms = []; hazards = []; lasers = []; explosions = []; boss = null;
+      document.getElementById('boss-hud').style.display = 'none';
+      document.getElementById('menu').style.display = 'none';
+      state = 'PLAY';
+      playSound('laser');
+      updateHUD();
+      playBgMusic();
+    }
+    let bossCutscene = null; // { mode: 'INTRO' | 'DEATH', timer: 0, text: '', nextAction: fn }
+
+    function triggerBossIntroCutscene(title, onComplete) {
+      state = 'BOSS_CUTSCENE';
+      bossCutscene = { mode: 'INTRO', timer: 150, text: '! A Boss is Coming ! : ' + title, onComplete };
+      playSound('damage');
+    }
+
+    function triggerBossDeathCutscene() {
+      const bossNameEl = document.getElementById('boss-name');
+      const bossName = bossNameEl ? bossNameEl.innerText : 'BOSS';
+
+      // Sécurité au cas où l'objet 'boss' est déjà détruit (null/undefined)
+      const deadX = boss ? boss.x : 0;
+      const deadY = boss ? boss.y : 0;
+      const deadZ = boss ? boss.z : 0;
+
+      state = 'BOSS_CUTSCENE';
+      bossCutscene = { 
+        mode: 'DEATH', 
+        timer: 180, 
+        text: '🏆 ' + bossName + ' VAINCU !', 
+        x: deadX, 
+        y: deadY, 
+        z: deadZ 
+      };
+
+      hazards = [];
+      aliens = [];
+
+      const bossHud = document.getElementById('boss-hud');
+      if (bossHud) bossHud.style.display = 'none';
+
+      if (typeof playSound === 'function') {
+        new Audio('roar.mp3').play();
+        new Audio('bossvictory.mp3').play();
+      }
+    }
+
+
+    function updateAndDrawBossCutscene() {
+      if (!bossCutscene) return;
+      bossCutscene.timer--;
+      const w = canvas.width, h = canvas.height;
+
+      if (bossCutscene.mode === 'INTRO') {
+        // Effet d'approche du boss + flash rouge d'alerte
+        if (boss) {
+          boss.z = Math.max(70, boss.z - 0.6);
+          drawBoss();
+        }
+        const pulse = Math.abs(Math.sin(bossCutscene.timer * 0.15));
+        ctx.fillStyle = `rgba(255, 0, 60, ${0.22 * pulse})`;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.fillStyle = '#ff3366';
+        ctx.shadowBlur = 20; ctx.shadowColor = '#ff0044';
+        ctx.font = "18px 'Press Start 2P', monospace";
+        ctx.textAlign = 'center';
+        ctx.fillText(bossCutscene.text, w / 2, h * 0.35);
+        ctx.restore();
+
+        if (bossCutscene.timer <= 0) {
+          const cb = bossCutscene.onComplete;
+          bossCutscene = null;
+          if (cb) cb();
+        }
+
+      } else if (bossCutscene.mode === 'DEATH') {
+        // Explosions en chaîne sur le boss + tremblement de caméra
+        camShake = 14;
+        if (boss) drawBoss();
+        if (bossCutscene.timer % 12 === 0) {
+          spawnExplosion(
+            bossCutscene.x + (Math.random() - 0.5) * 35,
+            bossCutscene.y + (Math.random() - 0.5) * 25,
+            bossCutscene.z,
+            '#ffdd00',
+            28
+          );
+          playSound('explosion');
+        }
+
+        ctx.save();
+        ctx.fillStyle = '#ffd700';
+        ctx.shadowBlur = 20; ctx.shadowColor = '#ffaa00';
+        ctx.font = "18px 'Press Start 2P', monospace";
+        ctx.textAlign = 'center';
+        ctx.fillText(bossCutscene.text, w / 2, h * 0.35);
+        ctx.font = "13px 'Press Start 2P', monospace";
+        ctx.fillStyle = '#00ffcc';
+        ctx.fillText('BONUS DE VICTOIRE !', w / 2, h * 0.43);
+        ctx.restore();
+
+        if (bossCutscene.timer <= 0) {
+          spawnExplosion(bossCutscene.x, bossCutscene.y, bossCutscene.z, '#ffffff', 60);
+          boss = null;
+          bossCutscene = null;
+          ajouterPoints(3000); // Donne le score UNIQUEMENT à la mort du boss (1500 / 3000 / 6000)
+          state = 'PLAY';
+        }
+      }
+    }
+
+    function startBossDirect(type, loopNum, keepScore = false) {
+      if (!keepScore) score = 0; // Garde ton score si le boss apparaît en pleine campagne !
+      hp = 100; loopCount = loopNum; stageKills = 0;
+      shipX = 0; shipY = 0; camSpin = 0;
+      aliens = []; mushrooms = []; hazards = []; lasers = []; explosions = [];
+      let maxHp = 20, title = '';
+      if (type === 'MUSHROOM') { worldIdx = 1; maxHp = 20; title = 'GIANT FUNGAL COLOSSUS'; }
+      else if (type === 'MOTHERSHIP') { worldIdx = 0; maxHp = 50; title = 'ALIEN MOTHERSHIP'; }
+      else if (type === 'OCTOPUS') { worldIdx = 3; maxHp = 150; title = 'OMEGA LEVIATHAN OCTOPUS'; }
+
+      // Le boss démarre au loin (z: 145) pour avancer pendant la cinématique
+      boss = { type: type, x: 0, y: -5, z: 145, vx: 0.7, vy: 0.45, hp: maxHp, maxHp: maxHp, cooldown: 0 };
+      document.getElementById('boss-name').innerText = 'BOSS : ' + title;
+      document.getElementById('boss-hud').style.display = 'block';
+      document.getElementById('menu').style.display = 'none';
+      playBossMusic(type); // Joue fightfong, fightmom ou fightoctopus selon le boss
+      updateHUD();
+      
+      // Déclenche la cinématique d'apparition avant le début du combat
+      triggerBossIntroCutscene(title, () => { state = 'BOSS'; });
+    }
+
+
+    document.getElementById('btn-slow').addEventListener('click', () => startCampaign(0.6));
+    document.getElementById('btn-norm').addEventListener('click', () => startCampaign(1.0));
+    document.getElementById('btn-fast').addEventListener('click', () => startCampaign(1.45));
+    //document.getElementById('btn-b1').addEventListener('click', () => startBossDirect('MUSHROOM', 4));
+    //document.getElementById('btn-b2').addEventListener('click', () => startBossDirect('MOTHERSHIP', 8));
+    //document.getElementById('btn-b3').addEventListener('click', () => startBossDirect('OCTOPUS', 12));
+
+    window.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+    window.addEventListener('mousedown', e => {
+      if (state !== 'PLAY' && state !== 'BOSS') return;
+      cannonRecoil = 1.0;
+      playSound('laser');
+      const target = screenToSpace(e.clientX, e.clientY, 130);
+      const vz = 5.8, dur = (130 - 14) / vz;
+      lasers.push({ x: shipX, y: shipY, z: 14, vx: (target.x - shipX) / dur, vy: (target.y - shipY) / dur, vz: vz });
+    });
+
+    let bestPoint = Number(localStorage.getItem('bestPoint')) || 0;
+
+    function ajouterPoints(base) {
+      let mult = 1; // Normal (100)
+      if (speedMult < 1) mult = 0.5;   // Lent (50)
+      else if (speedMult > 1) mult = 2; // Rapide (200)
+
+      score += Math.round(base * mult);
+      updateHUD();
+    }
+
+
+    function ajouterPoints(base) {
+      const m = (typeof speedMult !== 'undefined') ? speedMult : 1;
+      let mult = 1;
+      if (m < 1) mult = 0.5;
+      else if (m > 1) mult = 2;
+      score = (Number(score) || 0) + Math.round(base * mult);
+      updateHUD();
+    }
+
+    function updateHUD() {
+      const scoreEl = document.getElementById('score-text');
+      if (scoreEl) scoreEl.innerText = 'SCORE : ' + score;
+
+      const bestEl = document.getElementById('best-text');
+      if (bestEl) bestEl.innerText = 'HIGH SCORE : ' + bestScore;
+
+      const worldEl = document.getElementById('world-text');
+      if (worldEl) worldEl.innerText = `${WORLDS[worldIdx]} | LOOP ${loopCount}`;
+
+      const progEl = document.getElementById('progress-fill');
+      if (progEl) progEl.style.width = `${Math.min(100, (stageKills / getStageGoal()) * 100)}%`;
+
+
+      const hpFill = document.getElementById('hp-fill');
+      if (hpFill) {
+        hpFill.style.width = `${hp}%`;
+        hpFill.style.background = hp > 40 ? 'linear-gradient(90deg, #00ff88, #00cc66)' : 'linear-gradient(90deg, #ff2244, #cc0022)';
+      }
+
+      const hpLabel = document.getElementById('hp-label');
+      if (hpLabel) hpLabel.innerText = `HP : ${hp} / 100`;
+
+      const bossFill = document.getElementById('boss-fill');
+      if (boss && bossFill) bossFill.style.width = `${(boss.hp / boss.maxHp) * 100}%`;
+    }
+
+    function triggerHit(dmg = 20) {
+      hp = Math.max(0, hp - dmg);
+      camSpin += (Math.random() < 0.5 ? -1 : 1) * Math.PI * 2;
+      camShake = 18;
+      playSound('damage');
+
+      const flash = document.getElementById('damage-flash');
+      if (flash) {
+        flash.style.opacity = '1';
+        setTimeout(() => { flash.style.opacity = '0'; }, 140);
+      }
+
+      updateHUD();
+
+      if (hp <= 0) {
+        playSound('explosion');
+        state = 'GAMEOVER';
+        const title = document.getElementById('menu-title');
+        const sub = document.getElementById('menu-sub');
+        const menu = document.getElementById('menu');
+        if (title) title.innerText = 'SHIP DESTROYED';
+        if (sub) sub.innerText = 'FINAL SCORE : ' + score + ' | LOOP ' + loopCount;
+        if (menu) menu.style.display = 'flex';
+        stopBossMusic();
+        bgMusic.pause();
+      }
+    }
+
+    
+
+    function spawnHazard(type, x0, y0, z0) {
+      const vz = 1.0 * speedMult * (worldIdx === 2 ? 1.55 : 1.0);
+      const dur = Math.max(8, (z0 - 12) / vz);
+      hazards.push({ type: type, x: x0, y: y0, z: z0, vx: (shipX - x0) / dur, vy: (shipY - y0) / dur, vz: vz });
+    }
+
+    let adminUnlocked = false;
+    const adminPanel = document.getElementById('admin-panel');
+
+    document.getElementById('admin-btn').addEventListener('click', () => {
+      if (!adminUnlocked) {
+        const pwd = prompt('Mot de passe Admin :');
+        if (pwd === 'idir2015') {
+          adminUnlocked = true;
+          adminPanel.style.display = 'flex';
+        }
+      } else {
+        adminPanel.style.display = adminPanel.style.display === 'flex' ? 'none' : 'flex';
+      }
+    });
+
+    document.getElementById('adm-close').addEventListener('click', () => {
+      adminPanel.style.display = 'none';
+    });
+
+    document.getElementById('adm-heal').addEventListener('click', () => {
+      hp = 100;
+      updateHUD();
+    });
+
+    document.getElementById('adm-skip').addEventListener('click', () => {
+      if (state === 'BOSS' && boss) {
+        boss.hp = 0;
+        defeatedBosses[loopCount] = true;
+        hazards = [];
+        boss = null;
+        document.getElementById('boss-hud').style.display = 'none';
+        score += 3000;
+        state = 'PLAY';
+        updateHUD();
+      } else if (state === 'PLAY') {
+        stageKills = getStageGoal();
+      }
+
+    });
+
+    let powerups = [];
+    let powerupBanner = { text: '', color: '#00ffcc', timer: 0 };
+
+    // Liste classée du rang 1 (plus commun) au rang 9 (plus rare)
+    const LOOT_TABLE = [
+      { rank: 1, weight: 32, id: 'HEAL_50',     label: '❤️ HEALTH +50 HV',         color: '#ced1cd' },
+      { rank: 2, weight: 22, id: 'EXTER_LASER', label: '⚡ EXTER-LASER !',       color: '#88ed5c' },
+      { rank: 3, weight: 16, id: 'HEAL_FULL',   label: '💖 COMPLET HEALTH !',      color: '#ff77cc' },
+      { rank: 4, weight: 10, id: 'LOOP_1',      label: '⏩ LOOP-TRASH (+1 LOOP)', color: '#00ddff' },
+      { rank: 5, weight: 7,  id: 'LOOP_2',      label: '⏩⏩ LOOP-TRASH DOUBLE',  color: '#0099ff' },
+      { rank: 6, weight: 6,  id: 'SCORE_5K',    label: '🪙 BONUS +5 000 PTS',    color: '#ffd700' },
+      { rank: 7, weight: 3.5,id: 'LOOP_3',      label: '⏩⏩⏩ LOOP-TRASH TRIPLE', color: '#aa55ff' },
+      { rank: 8, weight: 2.5,id: 'SCORE_10K',   label: '💰 BONUS +10 000 PTS',   color: '#ffaa00' },
+      { rank: 9, weight: 1,  id: 'SCORE_50K',   label: '👑 JACKPOT +50 000 PTS', color: '#ffffff' }
+    ];
+
+    function tryDropPowerup(x, y, z) {
+      if (Math.random() >= 0.06) return; // 6 % de chance globale
+
+      const totalWeight = LOOT_TABLE.reduce((sum, item) => sum + item.weight, 0);
+      let r = Math.random() * totalWeight;
+      let chosen = LOOT_TABLE[0];
+
+      for (const item of LOOT_TABLE) {
+        if (r < item.weight) { chosen = item; break; }
+        r -= item.weight;
+      }
+
+      powerups.push({ x, y, z, item: chosen, spin: 0 });
+    }
+const adminPowerupsBox = document.getElementById('admin-powerups');
+
+    if (adminPowerupsBox) {
+      LOOT_TABLE.forEach(item => {
+        const btn = document.createElement('button');
+        btn.innerText = `[${item.rank}] ${item.label}`;
+        btn.style.cssText = `
+          background: rgba(0, 0, 0, 0.75);
+          color: ${item.color};
+          border: 1px solid ${item.color};
+          padding: 5px 8px;
+          font-size: 11px;
+          font-weight: bold;
+          cursor: pointer;
+          border-radius: 4px;
+        `;
+        btn.addEventListener('click', () => {
+          applyPowerup(item);
+        });
+        adminPowerupsBox.appendChild(btn);
+      });
+    }
+
+    function applyPowerup(item) {
+      powerupBanner = { text: item.label, color: item.color, timer: 130 };
+      playSound('laser');
+
+      if (item.id === 'HEAL_50') {
+        hp = Math.min(100, hp + 50);
+      } else if (item.id === 'HEAL_FULL') {
+        hp = 100;
+      } else if (item.id === 'EXTER_LASER') {
+        // Extermine tous les vaisseaux du biome et valide l'objectif
+        aliens.forEach(al => {
+          spawnExplosion(al.x, al.y, al.z, '#ff3366', 28);
+          ajouterPoints(100);
+        });
+        aliens = [];
+        hazards = [];
+        camShake = 16;
+        if (state === 'PLAY') stageKills = getStageGoal();
+      } else if (item.id === 'LOOP_1' || item.id === 'LOOP_2' || item.id === 'LOOP_3') {
+        const jump = item.id === 'LOOP_1' ? 1 : (item.id === 'LOOP_2' ? 2 : 3);
+        loopCount += jump;
+        stageKills = 0;
+        aliens = []; mushrooms = []; hazards = [];
+        if (state === 'BOSS') {
+          boss = null;
+          document.getElementById('boss-hud').style.display = 'none';
+          playBgMusic();
+          state = 'PLAY';
+        }
+      } else if (item.id === 'SCORE_5K') {
+        ajouterPoints(5000);
+      } else if (item.id === 'SCORE_10K') {
+        ajouterPoints(10000);
+      } else if (item.id === 'SCORE_50K') {
+        ajouterPoints(50000);
+      }
+      updateHUD();
+    }
+
+    function loop() {
+      requestAnimationFrame(loop);
+
+      if (boss && boss.hp <= 0) {
+        defeatedBosses[loopCount] = true; // Enregistre que ce boss est vaincu
+        spawnExplosion(boss.x, boss.y, boss.z, '#ffdd00', 45);
+        hazards = [];
+        aliens = [];
+        boss = null;
+        document.getElementById('boss-hud').style.display = 'none';
+        if (typeof playBgMusic === 'function') playBgMusic(); // Remet la musique de fond
+        ajouterPoints(3000);
+        state = 'PLAY';
+      }
+
+
+
+      // --- SAUVEGARDE AUTOMATIQUE EN CONTINU (RECORD + PROGRESSION) ---
+      if (score > bestPoint) {
+        bestPoint = score;
+        localStorage.setItem('bestPoint', bestPoint);
+      }
+
+      if (state === 'PLAY' || state === 'BOSS') {
+        const savedLoop = Number(localStorage.getItem('savedLoop')) || 1;
+        const savedWorld = Number(localStorage.getItem('savedWorld')) || 0;
+        if (loopCount > savedLoop || (loopCount === savedLoop && worldIdx > savedWorld)) {
+          localStorage.setItem('savedLoop', loopCount);
+          localStorage.setItem('savedWorld', worldIdx);
+        }
+      }
+
+      const spd = speedMult * (worldIdx === 2 ? 1.65 : 1.0);
+
+      const tx = ((mouseX / canvas.width) * 2 - 1) * 75;
+      const ty = ((mouseY / canvas.height) * 2 - 1) * 45;
+      const dx = tx - shipX;
+      shipX += dx * 0.15;
+      shipY += (ty - shipY) * 0.15;
+      shipRoll += (Math.max(-0.5, Math.min(0.5, dx * 0.03)) - shipRoll) * 0.18;
+
+      ctx.save();
+      if (Math.abs(camSpin) > 0.02 || camShake > 0.2) {
+        const step = camSpin * 0.16; camSpin -= step; camShake *= 0.85;
+        ctx.translate(canvas.width / 2 + (Math.random() - 0.5) * camShake, canvas.height / 2 + (Math.random() - 0.5) * camShake);
+        ctx.rotate(camSpin);
+        ctx.translate(-canvas.width / 2, -canvas.height / 2);
+      } else { camSpin = 0; }
+
+      drawEnvironment(spd);
+
+            if (state === 'BOSS_CUTSCENE') {
+        updateAndDrawBossCutscene();
+      }
+
+
+      stars.forEach(s => {
+        if (worldIdx === 3) s.y -= 0.5 * spd;
+        s.z -= 1.4 * spd;
+        if (s.z < 12 || s.y < -150) { s.x = (Math.random() - 0.5) * 420; s.y = (Math.random() - 0.5) * 300; s.z = 145; }
+        const p = project(s.x, s.y, s.z);
+        ctx.fillStyle = worldIdx === 1 ? '#ff88ff' : (worldIdx === 2 ? '#ffdd77' : '#ffffff');
+        ctx.fillRect(p.sx, p.sy, Math.max(1.5, p.s * 0.9), Math.max(1.5, p.s * 0.9));
+      });
+
+      if (state === 'PLAY') {
+        if (aliens.length < 3 && Math.random() < 0.03 * spd) {
+          aliens.push({ x: (Math.random() - 0.5) * 110, y: (Math.random() - 0.4) * 50, z: 135, vx: (Math.random() - 0.5) * 0.9 * spd, vy: (Math.random() - 0.5) * 0.5 * spd, fired: false });
+        }
+        if (worldIdx === 1 && mushrooms.length < 16 && Math.random() < 0.065 * spd) {
+          const mKeys = ['champi1', 'champi2', 'champi3'];
+          mushrooms.push({ x: (Math.random() - 0.5) * 500, z: 140, h: 45 + Math.random() * 75, spriteKey: mKeys[Math.floor(Math.random() * mKeys.length)] });
+        }
+
+                // Méduse soigneuse rare (5 % de chance par loop dans STRANGE SEA)
+        if (worldIdx === 3 && !healJellyfish && !healJellySpawnedThisLoop && Math.random() < 0.002 * spd) {
+          if (Math.random() < 0.05) { // 5 % de probabilité
+            healJellySpawnedThisLoop = true;
+            healJellyfish = {
+              x: (Math.random() - 0.5) * 90,
+              y: (Math.random() - 0.4) * 40,
+              z: 140,
+              phase: 0
+            };
+          } else {
+            healJellySpawnedThisLoop = true; // Teste une seule fois par passage dans STRANGE SEA
+          }
+        }
+
+        if (healJellyfish) {
+          healJellyfish.phase += 0.08 * spd;
+          // Elle nage doucement vers le joueur
+          healJellyfish.x += (shipX - healJellyfish.x) * 0.015 * spd;
+          healJellyfish.y += (shipY - healJellyfish.y) * 0.015 * spd;
+          healJellyfish.z -= 0.75 * spd;
+
+          drawRealisticJellyfish(healJellyfish.x, healJellyfish.y, healJellyfish.z, healJellyfish.phase, 1.15, true);
+
+          if (healJellyfish.z <= 14) {
+            if (Math.hypot(shipX - healJellyfish.x, shipY - healJellyfish.y) < 22) {
+              hp = Math.min(100, hp + 30); // Rend +30 PV
+              ajouterPoints(500);
+              spawnExplosion(healJellyfish.x, healJellyfish.y, healJellyfish.z, '#55ffaa', 30);
+              playSound('laser');
+              updateHUD();
+            }
+            healJellyfish = null;
+          }
+        }
+
+
+      
+
+        aliens.sort((a, b) => b.z - a.z).forEach((al, idx) => {
+          al.x += al.vx; al.y += al.vy; al.z -= 0.75 * spd;
+          if (Math.abs(al.x) > 85) al.vx *= -1;
+          if (al.y < -50 || al.y > 25) al.vy *= -1;
+          drawAlien(al);
+          if (al.z < 90 && !al.fired) { spawnHazard('INVADER', al.x, al.y, al.z); al.fired = true; }
+          if (al.z <= 12) aliens.splice(idx, 1);
+        });
+
+        mushrooms.sort((a, b) => b.z - a.z).forEach((m, idx) => {
+          m.z -= 1.05 * spd;
+          drawMushroomColumn(m);
+          if (m.z <= 13) {
+            if (Math.abs(shipX - m.x) < 16 && shipY > (65 - m.h)) {
+              spawnExplosion(m.x, shipY, m.z, '#ff44cc', 24);
+              triggerHit(20);
+            } else if (Math.abs(m.x) < 110) {
+              
+              stageKills++;
+              updateHUD();
+            }
+            mushrooms.splice(idx, 1);
+          }
+        });
+
+        if (stageKills >= getStageGoal()) {
+          stageKills = 0;
+          hp = Math.min(100, hp + 10);
+          nextWorldIdx = worldIdx + 1;
+          if (nextWorldIdx >= 4) { nextWorldIdx = 0; loopCount++; }
+
+          if (loopCount === 4 && !defeatedBosses[4]) { worldIdx = nextWorldIdx; startBossDirect('MUSHROOM', 4); }
+          else if (loopCount === 8 && !defeatedBosses[8]) { worldIdx = nextWorldIdx; startBossDirect('MOTHERSHIP', 8); }
+          else if (loopCount === 12 && !defeatedBosses[12]) { worldIdx = nextWorldIdx; startBossDirect('OCTOPUS', 12); }
+          else {
+            state = 'DIVE';
+            diveTimer = 0;
+            aliens = []; mushrooms = []; hazards = []; lasers = [];
+          }
+        }
+
+      } else if (state === 'BOSS' && boss) {
+        // Fait apparaître des monstres en même temps que le boss Pieuvre
+        if (boss.type === 'OCTOPUS' && aliens.length < 3 && Math.random() < 0.025 * spd) {
+          aliens.push({ x: (Math.random() - 0.5) * 110, y: (Math.random() - 0.4) * 50, z: 135, vx: (Math.random() - 0.5) * 0.9 * spd, vy: (Math.random() - 0.5) * 0.5 * spd, fired: false });
+        }
+
+      
+        aliens.forEach((al, idx) => {
+          al.x += al.vx; al.y += al.vy; al.z -= 0.75 * spd;
+          if (Math.abs(al.x) > 85) al.vx *= -1;
+          if (al.y < -50 || al.y > 25) al.vy *= -1;
+          drawAlien(al);
+          if (al.z < 90 && !al.fired) { spawnHazard('INVADER', al.x, al.y, al.z); al.fired = true; }
+          if (al.z <= 12) aliens.splice(idx, 1);
+        });
+
+        boss.x += boss.vx * spd; boss.y += boss.vy * spd;
+        boss.z = 70 + Math.sin(performance.now() * 0.002 * spd) * 25;
+        if (Math.abs(boss.x) > 65) boss.vx *= -1;
+        if (boss.y < -40 || boss.y > 18) boss.vy *= -1;
+        drawBoss();
+        boss.cooldown -= spd;
+        if (boss.cooldown <= 0) {
+          if (boss.type === 'MUSHROOM') {
+            spawnHazard('SPORE', boss.x, boss.y, boss.z);
+          } else if (boss.type === 'MOTHERSHIP') {
+            // Tire 1, 2 ou 3 missiles simultanément depuis plusieurs côtés différents
+            const count = 1 + Math.floor(Math.random() * 3);
+            const sides = [
+              { x: -38, y: 6 },
+              { x: -18, y: 12 },
+              { x: 0,   y: 14 },
+              { x: 18,  y: 12 },
+              { x: 38,  y: 6 }
+            ].sort(() => Math.random() - 0.5).slice(0, count);
+
+            sides.forEach(side => {
+              spawnHazard('INVADER', boss.x + side.x, boss.y + side.y, boss.z);
+            });
+          } else if (boss.type === 'OCTOPUS') {
+            spawnHazard('EYE_ORB', boss.x, boss.y, boss.z);
+          }
+          boss.cooldown = 42;
+        }
+
+        
+
+      }
+
+            else if (state === 'DIVE') {
+        diveTimer++;
+        const progress = diveTimer / 110;
+        const w = canvas.width, h = canvas.height;
+
+        // Tremblement de rentrée atmosphérique / hyperespace
+        ctx.save();
+        ctx.translate((Math.random() - 0.5) * 14 * progress, (Math.random() - 0.5) * 14 * progress);
+
+        if (nextWorldIdx === 1) {
+          // 1. Plongée vers FUNGAL PLANET
+          const px = w * (0.76 - progress * 0.26);
+          const py = h * (0.24 + progress * 0.26);
+          const size = 260 + progress * 1700;
+          if (sprites.planet) {
+            ctx.drawImage(sprites.planet, px - size / 2, py - size / 2, size, size);
+          } else {
+            ctx.fillStyle = '#442288';
+            ctx.beginPath(); ctx.arc(px, py, size / 2, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = `rgba(170, 40, 255, ${Math.min(0.95, progress * 1.1)})`;
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 26px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('ENTERING FUNGAL PLANET...', w / 2, h * 0.48);
+
+        } else if (nextWorldIdx === 2) {
+          // 2. Approche brûlante de SOLAR SKIM
+          const sunSize = 150 + progress * 1400;
+          const sunGrad = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, sunSize);
+          sunGrad.addColorStop(0, '#ffffff');
+          sunGrad.addColorStop(0.4, '#ffaa00');
+          sunGrad.addColorStop(1, 'rgba(255, 60, 0, 0)');
+          ctx.fillStyle = sunGrad;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.fillStyle = `rgba(255, 110, 0, ${Math.min(0.95, progress * 1.1)})`;
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 26px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('APPROACHING SOLAR SKIM...', w / 2, h * 0.48);
+
+        } else if (nextWorldIdx === 3) {
+          // 3. Plongeon dans l'océan STRANGE SEA
+          const waterY = h * (1 - progress * 1.2);
+          ctx.fillStyle = 'rgba(0, 180, 230, 0.85)';
+          ctx.fillRect(0, waterY, w, h - waterY);
+
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 4;
+          for (let i = 0; i < 18; i++) {
+            const bx = ((i * 137) % w);
+            const by = h - ((diveTimer * 9 + i * 60) % h);
+            ctx.beginPath(); ctx.arc(bx, by, 6 + (i % 8), 0, Math.PI * 2); ctx.stroke();
+          }
+
+          ctx.fillStyle = `rgba(0, 80, 130, ${Math.min(0.95, progress * 1.1)})`;
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 26px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('DIVING INTO STRANGE SEA...', w / 2, h * 0.48);
+
+        } else {
+          // 4. Retour en hyperespace vers DEEP SPACE
+          ctx.strokeStyle = '#00ffcc';
+          ctx.lineWidth = 3;
+          for (let i = 0; i < 40; i++) {
+            const ang = (Math.PI * 2 / 40) * i;
+            const r1 = 40 + progress * 200;
+            const r2 = r1 + 150 + progress * 500;
+            ctx.beginPath();
+            ctx.moveTo(w / 2 + Math.cos(ang) * r1, h / 2 + Math.sin(ang) * r1);
+            ctx.lineTo(w / 2 + Math.cos(ang) * r2, h / 2 + Math.sin(ang) * r2);
+            ctx.stroke();
+          }
+          ctx.fillStyle = `rgba(5, 15, 35, ${Math.min(0.95, progress * 1.1)})`;
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#00ffcc';
+          ctx.font = 'bold 26px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('WARPING TO DEEP SPACE | LOOP ' + loopCount, w / 2, h * 0.48);
+        }
+
+        ctx.restore();
+
+        if (diveTimer >= 110) {
+          worldIdx = nextWorldIdx;
+          state = 'PLAY';
+          updateHUD();
+        }
+      }
+
+
+      for (let i = hazards.length - 1; i >= 0; i--) {
+        const h = hazards[i];
+        h.x += h.vx; h.y += h.vy; h.z -= h.vz;
+        drawHazard(h);
+        if (h.z <= 13) {
+          if (Math.hypot(shipX - h.x, shipY - h.y) < 18) {
+            spawnExplosion(h.x, h.y, h.z, '#55ff88', 24);
+            playSound('explosion'); triggerHit(20);
+          }
+          hazards.splice(i, 1);
+        }
+      }
+
+      for (let i = lasers.length - 1; i >= 0; i--) {
+        const l = lasers[i];
+        l.x += l.vx; l.y += l.vy; l.z += l.vz;
+        const p = project(l.x, l.y, l.z);
+        ctx.save();
+        ctx.shadowBlur = 16; ctx.shadowColor = '#00ffff';
+        ctx.strokeStyle = '#aaffff'; ctx.lineWidth = Math.max(2.5, p.s * 0.65);
+        ctx.beginPath();
+        ctx.moveTo(p.sx - 14 * p.s * 0.16, p.sy); ctx.lineTo(p.sx - 14 * p.s * 0.16, p.sy + 18);
+        ctx.moveTo(p.sx + 14 * p.s * 0.16, p.sy); ctx.lineTo(p.sx + 14 * p.s * 0.16, p.sy + 18);
+        ctx.stroke();
+        ctx.restore();
+
+        let hit = false;
+        for (let j = hazards.length - 1; j >= 0; j--) {
+          const h = hazards[j];
+          if (Math.abs(h.z - l.z) < 12 && Math.hypot(h.x - l.x, h.y - l.y) < 15) {
+            spawnExplosion(h.x, h.y, h.z, '#55ff88', 18);
+            tryDropPowerup(h.x, h.y, h.z); // 6 % de chance de faire apparaître un objet
+            playSound('explosion'); 
+            hazards.splice(j, 1); 
+            updateHUD(); 
+            hit = true; 
+            break;
+          }
+        }
+
+        if (!hit && (state === 'PLAY' || state === 'BOSS')) {
+          for (let j = aliens.length - 1; j >= 0; j--) {
+            const al = aliens[j];
+            if (Math.abs(al.z - l.z) < 12 && Math.hypot(al.x - l.x, al.y - l.y) < 16) {
+              spawnExplosion(al.x, al.y, al.z, '#00ffcc', 24);
+              playSound('explosion'); aliens.splice(j, 1); ajouterPoints(100);
+              if (state === 'PLAY') stageKills++;
+
+              updateHUD(); hit = true; break;
+            }
+          }
+        }
+        if (!hit && state === 'BOSS' && boss) {
+          if (Math.abs(boss.z - l.z) < 16 && Math.hypot(boss.x - l.x, boss.y - l.y) < 25) {
+            spawnExplosion(l.x, l.y, l.z, '#ff4488', 16);
+            playSound('explosion');
+            boss.hp--;
+            updateHUD(); // Met à jour la barre de vie sans donner de points
+            hit = true;
+            if (boss && boss.hp <= 0) {
+              triggerBossDeathCutscene(); // Lance la cinématique de mort + donne les points
+              playBgMusic(); // Coupe la musique du boss et relance musiquedefond à 65 %
+            }
+          }
+        }
+
+        if (hit || l.z > 140) lasers.splice(i, 1);
+      }
+
+      for (let i = explosions.length - 1; i >= 0; i--) {
+        const ex = explosions[i];
+        ex.x += ex.vx; ex.y += ex.vy; ex.z += ex.vz; ex.life--;
+        const p1 = project(ex.x, ex.y, ex.z);
+        const p2 = project(ex.x - ex.vx * 2, ex.y - ex.vy * 2, ex.z - ex.vz * 2);
+        ctx.save();
+        ctx.shadowBlur = 12; ctx.shadowColor = ex.color;
+        ctx.strokeStyle = ex.color; ctx.globalAlpha = ex.life / 28; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+        ctx.restore();
+        if (ex.life <= 0) explosions.splice(i, 1);
+      }
+
+      for (let i = powerups.length - 1; i >= 0; i--) {
+        const pw = powerups[i];
+        pw.z -= 0.95 * spd;
+        pw.spin += 0.08;
+        // Légère attraction magnétique quand l'objet approche du vaisseau
+        if (pw.z < 55) {
+          pw.x += (shipX - pw.x) * 0.05 * spd;
+          pw.y += (shipY - pw.y) * 0.05 * spd;
+        }
+
+        const p = project(pw.x, pw.y, pw.z);
+        const r = Math.max(6, 13 * p.s);
+
+        ctx.save();
+        ctx.translate(p.sx, p.sy);
+        ctx.rotate(pw.spin);
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = pw.item.color;
+        ctx.strokeStyle = pw.item.color;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(-r, -r, r * 2, r * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.fillRect(-r * 0.6, -r * 0.6, r * 1.2, r * 1.2);
+        ctx.restore();
+
+        if (pw.z <= 14) {
+          if (Math.hypot(shipX - pw.x, shipY - pw.y) < 24) {
+            spawnExplosion(pw.x, pw.y, pw.z, pw.item.color, 25);
+            applyPowerup(pw.item);
+          }
+          powerups.splice(i, 1);
+        }
+      }
+
+      // Bannière d'annonce de l'objet ramassé
+      if (powerupBanner.timer > 0) {
+        powerupBanner.timer--;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = "bold 24px 'Tourney', sans-serif";
+        ctx.fillStyle = powerupBanner.color;
+        ctx.shadowBlur = 16;
+        ctx.shadowColor = powerupBanner.color;
+        ctx.globalAlpha = Math.min(1, powerupBanner.timer / 25);
+        ctx.fillText(powerupBanner.text, canvas.width / 2, canvas.height * 0.28);
+        ctx.restore();
+      }
+
+      
+      drawCockpit();
+      drawRadar();
+      ctx.restore();
+
+
+      ctx.save();
+      ctx.shadowBlur = 10; ctx.shadowColor = '#00ffcc';
+      ctx.strokeStyle = '#00ffcc'; ctx.lineWidth = 2;
+      ctx.strokeRect(mouseX - 18, mouseY - 13, 36, 26);
+      ctx.beginPath(); ctx.moveTo(mouseX - 26, mouseY); ctx.lineTo(mouseX - 10, mouseY);
+      ctx.moveTo(mouseX + 10, mouseY); ctx.lineTo(mouseX + 26, mouseY); ctx.stroke();
+      ctx.restore();
+    }
+    loop();
+
+  </script>
+</body>
+</html>
