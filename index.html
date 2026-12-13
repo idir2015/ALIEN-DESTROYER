@@ -992,39 +992,24 @@
     function tryDropPowerup(x, y, z) {
       if (Math.random() >= 0.06) return; // 6 % de chance globale
 
-      const totalWeight = LOOT_TABLE.reduce((sum, item) => sum + item.weight, 0);
-      let r = Math.random() * totalWeight;
-      let chosen = LOOT_TABLE[0];
+      // Exclut les Loop-Trash si un combat de Boss est en cours
+      const availableLoot = LOOT_TABLE.filter(item => {
+        if (state === 'BOSS' && item.id.startsWith('LOOP_')) return false;
+        return true;
+      });
 
-      for (const item of LOOT_TABLE) {
+      const totalWeight = availableLoot.reduce((sum, item) => sum + item.weight, 0);
+      let r = Math.random() * totalWeight;
+      let chosen = availableLoot[0];
+
+      for (const item of availableLoot) {
         if (r < item.weight) { chosen = item; break; }
         r -= item.weight;
       }
 
       powerups.push({ x, y, z, item: chosen, spin: 0 });
     }
-const adminPowerupsBox = document.getElementById('admin-powerups');
 
-    if (adminPowerupsBox) {
-      LOOT_TABLE.forEach(item => {
-        const btn = document.createElement('button');
-        btn.innerText = `[${item.rank}] ${item.label}`;
-        btn.style.cssText = `
-          background: rgba(0, 0, 0, 0.75);
-          color: ${item.color};
-          border: 1px solid ${item.color};
-          padding: 5px 8px;
-          font-size: 11px;
-          font-weight: bold;
-          cursor: pointer;
-          border-radius: 4px;
-        `;
-        btn.addEventListener('click', () => {
-          applyPowerup(item);
-        });
-        adminPowerupsBox.appendChild(btn);
-      });
-    }
 
     function applyPowerup(item) {
       powerupBanner = { text: item.label, color: item.color, timer: 130 };
